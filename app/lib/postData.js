@@ -1,4 +1,6 @@
 import Posts from "@/app/models/Posts.model";
+import Like from "@/app/models/Like.model";
+import Bookmark from "@/app/models/Bookmark.model";
 import { getProfileMapByUserIds } from "@/app/lib/profileData";
 
 export const POST_SUMMARY_PROJECTION = {
@@ -69,10 +71,18 @@ export function buildPostDerivedFields(content = "") {
   };
 }
 
-export function toPostSummary(post, author = null) {
+export function toPostSummary(post, author = null, viewerState = null) {
   if (!post) {
     return null;
   }
+
+  const postId = post._id?.toString?.() || String(post._id);
+  const viewerFields = viewerState
+    ? {
+        viewerHasLiked: viewerState.liked.has(postId),
+        viewerHasSaved: viewerState.saved.has(postId),
+      }
+    : {};
 
   return {
     _id: post._id,
@@ -96,15 +106,41 @@ export function toPostSummary(post, author = null) {
     DateofCreation: post.DateofCreation || post.createdAt,
     createdAt: post.createdAt || post.DateofCreation,
     author: author || null,
+    ...viewerFields,
   };
 }
 
-export async function hydratePostSummaries(posts) {
-  const profileMap = await getProfileMapByUserIds((posts || []).map((post) => post.userid));
-  return posts.map((post) => toPostSummary(post, profileMap.get(post.userid) || null));
+/**
+ * Which of these posts the viewer has liked and saved, so clients can show
+ * filled heart and bookmark icons without extra requests.
+ */
+export async function getViewerPostState(viewerId, postIds = []) {
+  const ids = [...new Set((postIds || []).filter(Boolean).map((id) => id.toString()))];
+  if (!viewerId || ids.length === 0) {
+    return { liked: new Set(), saved: new Set() };
+  }
+
+  const [likes, bookmarks] = await Promise.all([
+    Like.find({ userId: viewerId, postId: { $in: ids } }, { postId: 1 }).lean(),
+    Bookmark.find({ userId: viewerId, postId: { $in: ids } }, { postId: 1 }).lean(),
+  ]);
+
+  return {
+    liked: new Set(likes.map((like) => like.postId.toString())),
+    saved: new Set(bookmarks.map((bookmark) => bookmark.postId.toString())),
+  };
 }
 
-export async function getPostsByAuthorId(authorId, { page = 1, limit = 12 } = {}) {
+export async function hydratePostSummaries(posts, { viewerId = null } = {}) {
+  const list = posts || [];
+  const [profileMap, viewerState] = await Promise.all([
+    getProfileMapByUserIds(list.map((post) => post.userid)),
+    viewerId ? getViewerPostState(viewerId, list.map((post) => post._id)) : null,
+  ]);
+  return list.map((post) => toPostSummary(post, profileMap.get(post.userid) || null, viewerState));
+}
+
+export async function getPostsByAuthorId(authorId, { page = 1, limit = 12, viewerId = null } = {}) {
   const skip = (page - 1) * limit;
   const posts = await Posts.find(
     { userid: authorId, isDeleted: { $ne: true } },
@@ -115,5 +151,5 @@ export async function getPostsByAuthorId(authorId, { page = 1, limit = 12 } = {}
     .limit(limit)
     .lean();
 
-  return hydratePostSummaries(posts);
+  return hydratePostSummaries(posts, { viewerId });
 }
