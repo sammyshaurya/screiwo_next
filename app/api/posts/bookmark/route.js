@@ -39,7 +39,7 @@ export async function GET(req) {
     const orderedPosts = orderedPostIds
       .map((postId) => postMap.get(postId.toString()))
       .filter(Boolean);
-    const hydratedBookmarks = await hydratePostSummaries(orderedPosts, { viewerId: userId });
+    const hydratedBookmarks = await hydratePostSummaries(orderedPosts);
 
     const total = await Bookmark.countDocuments({ userId });
 

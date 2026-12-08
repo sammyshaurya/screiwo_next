@@ -55,7 +55,7 @@ export const GET = async (req,{params})=> {
           );
         }
 
-        const posts = await getPostsByAuthorId(searchedUsers.userid, { viewerId: signeduser.id });
+        const posts = await getPostsByAuthorId(searchedUsers.userid);
         return NextResponse.json(
           {
             userProfile: await withLiveProfileCounts(searchedUsers, posts.length),
