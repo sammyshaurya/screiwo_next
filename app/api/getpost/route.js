@@ -6,6 +6,7 @@ import { currentUser } from "@clerk/nextjs/server";
 import { toProfileSummary } from "@/app/lib/profileData";
 import { canViewProfile, canCommentOnPost } from "@/app/lib/profilePrivacy";
 import { getFollowRelationshipState } from "@/app/lib/followService";
+import { getViewerPostState } from "@/app/lib/postData";
 
 export const GET = async (req, res) => {
   await connectdb();
@@ -68,8 +69,13 @@ export const GET = async (req, res) => {
       }
     }
 
+    const viewerState = await getViewerPostState(userObj, [posts._id]);
+    const postKey = posts._id.toString();
+
     const Post = {
       ...posts.toObject(),
+      viewerHasLiked: viewerState.liked.has(postKey),
+      viewerHasSaved: viewerState.saved.has(postKey),
       author: await toProfileSummary(author),
       follows,
       allowComments: await canCommentOnPost(author, userObj),

@@ -109,7 +109,7 @@ export async function GET(req) {
 
     return Response.json({
       success: true,
-      posts: await hydratePostSummaries(recommendedPosts),
+      posts: await hydratePostSummaries(recommendedPosts, { viewerId: userId }),
       pagination: {
         page,
         limit,
