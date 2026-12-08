@@ -29,10 +29,6 @@ jest.mock('@/app/models/Feed.model', () => ({
   },
 }))
 
-// postData reads likes and bookmarks for viewer state; keep mongoose out of the test.
-jest.mock('@/app/models/Like.model', () => ({ __esModule: true, default: { find: jest.fn() } }))
-jest.mock('@/app/models/Bookmark.model', () => ({ __esModule: true, default: { find: jest.fn() } }))
-
 jest.mock('@clerk/nextjs/server', () => ({
   auth: jest.fn(),
 }))

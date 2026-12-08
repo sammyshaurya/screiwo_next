@@ -26,7 +26,7 @@ export const GET = async (req, res) => {
             return NextResponse.json({ message: "Profile not found.", valid: false }, { status: 404 });
         }
         
-        const posts = await getPostsByAuthorId(user.id, { viewerId: user.id });
+        const posts = await getPostsByAuthorId(user.id);
         const userprofile = { profile: await withLiveProfileCounts(profile, posts.length), posts };
         return NextResponse.json(userprofile, {
             status: 200,
